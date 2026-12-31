@@ -1,9 +1,10 @@
 /* ISA CAP Exam Practice Question Bank 2027, CAP Exam Simulator */
 
 const ACCESS_CODE  = "AUTOMATION9000";
-const EXAM_SECONDS = 4 * 60 * 60;
+const EXAM_QUESTIONS = 175;
+const EXAM_SECONDS = 14400;
 const PASSING_PCT  = 70;
-const STORAGE_KEY  = "isa_cap_exam_state_v1";
+const STORAGE_KEY  = "isa_cap_exam_state_v2";
 
 let questions = [];
 let state = {
@@ -42,7 +43,7 @@ function shuffleExamQuestions() {
     console.error("QUESTIONS not found. Check questions.js is loaded.");
     return;
   }
-  const shuffledOrder = shuffleArray(base);
+  const shuffledOrder = shuffleArray(base).slice(0, EXAM_QUESTIONS);
   questions = shuffledOrder.map((q, idx) => {
     const newLetters = shuffleArray([...letters]);
     const newOptions = {};
@@ -76,6 +77,8 @@ function restoreState() {
         const elapsed = Math.floor((Date.now() - parsed.startTime) / 1000);
         parsed.timeLeft = Math.max(0, parsed.timeLeft - elapsed);
       }
+      if (!Array.isArray(parsed.questions) || parsed.questions.length !== EXAM_QUESTIONS) return;
+      questions = parsed.questions;
       Object.assign(state, parsed);
       state.startTime = Date.now();
     }
@@ -115,6 +118,7 @@ function bindGate() {
           timeLeft:  EXAM_SECONDS,
           submitted: false,
           startTime: Date.now(),
+          questions: questions,
         };
         saveState();
         showExam();
@@ -335,7 +339,7 @@ function showBlockModal(unansweredNums) {
   document.getElementById("sm-icon").textContent  = "⚠";
   document.getElementById("sm-title").textContent = `${unansweredNums.length} Question${unansweredNums.length > 1 ? "s" : ""} Unanswered`;
   document.getElementById("sm-body").innerHTML = `
-    <p>You must answer <strong>all 300 questions</strong> before submitting. Click any question number below to go to it.</p>
+    <p>You must answer <strong>all ${questions.length} questions</strong> before submitting. Click any question number below to go to it.</p>
     <div class="sm-q-list">
       ${unansweredNums.map(n => `<button class="sm-q-btn" data-num="${n}">Q${n}</button>`).join("")}
     </div>
@@ -588,6 +592,7 @@ function resetExam() {
     timeLeft:  EXAM_SECONDS,
     submitted: false,
     startTime: Date.now(),
+    questions: questions,
   };
   allReviewItems = [];
   saveState();
